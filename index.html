@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Máy tính</title>
+  <style>
+    :root{
+      --bg:#0b0b0d;          /* nền */
+      --panel:#101114;       /* khung */
+      --key:#23252b;         /* phím thường */
+      --key-2:#2d3036;       /* phím hover */
+      --op:#ff8a1a;          /* phím phép tính */
+      --op-2:#ffa048;        /* hover phép tính */
+      --text:#f1f3f4;        /* chữ chính */
+      --muted:#9aa0a6;       /* chữ phụ */
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0; background: radial-gradient(1200px 500px at 50% -200px,#191a1f 0%, var(--bg) 60%);
+      color:var(--text); font: 16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial; 
+      display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .phone{
+      width:min(420px,95vw); background:var(--panel); border-radius:28px; box-shadow:var(--shadow);
+      overflow:hidden; border:1px solid #202228;
+    }
+    .topbar{display:flex; gap:12px; padding:14px 18px; align-items:center; color:var(--muted); font-weight:600;}
+    .tab{opacity:.7}
+    .tab.active{opacity:1; color:var(--text)}
+    .display{
+      min-height: 120px; padding: 18px; display:flex; flex-direction:column; gap:6px; align-items:flex-end; justify-content:flex-end;
+      background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,0));
+    }
+    .history{color:var(--muted); font-size:14px; height:22px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+    .result{font-size:56px; letter-spacing:1px; text-align:right; font-weight:700;}
+
+    .keys{display:grid; grid-template-columns: repeat(5, 1fr); gap:10px; padding:12px;}
+    button.key{appearance:none; border:none; border-radius:16px; height:60px; background:var(--key); color:var(--text);
+      font-size:18px; font-weight:600; cursor:pointer; box-shadow: inset 0 -2px 0 rgba(255,255,255,.03);
+      transition:.12s ease background,.12s ease transform, .12s ease color;
+    }
+    button.key:active{transform:translateY(1px)}
+    button.key:hover{background:var(--key-2)}
+    button.key.small{font-size:15px; color:var(--muted)}
+    button.op{ background: #2c2117; color: var(--op); }
+    button.op:hover{ background:#352618; color:#ff9d36 }
+    button.equals{ background: var(--op); color:#17181c; font-weight:800; }
+    button.equals:hover{ background: var(--op-2); }
+
+    .badge{ display:inline-block; padding:3px 8px; border-radius:999px; font-size:12px; background:#1a1c22; color:var(--muted);
+      border:1px solid #23262d; }
+
+    /* Make it comfortable on very small screens */
+    @media (max-width:360px){
+      .result{font-size:44px}
+      button.key{height:54px; font-size:16px}
+    }
+  </style>
+</head>
+<body>
+  <main class="phone" role="application" aria-label="Máy tính">
+    <header class="topbar" aria-hidden="true">
+      <span class="tab active">THIÊN CALCULATOR</span>
+    </header>
+
+    <section class="display" aria-live="polite">
+      <div class="history" id="history"></div>
+      <div class="result" id="display">0</div>
+    </section>
+
+    <section class="keys" id="keys">
+      <!-- Row 1 -->
+      <button class="key small" id="toggle-2nd" aria-pressed="false">2nd</button>
+      <button class="key small" id="toggle-angle" aria-pressed="true">deg</button>
+      <button class="key fn" data-insert="sin(">sin</button>
+      <button class="key fn" data-insert="cos(">cos</button>
+      <button class="key fn" data-insert="tan(">tan</button>
+
+      <!-- Row 2 -->
+      <button class="key fn" data-insert="^">xʸ</button>
+      <button class="key fn" data-insert="lg(">lg</button>
+      <button class="key fn" data-insert="ln(">ln</button>
+      <button class="key" data-insert="(">(</button>
+      <button class="key" data-insert=")">)</button>
+
+      <!-- Row 3 -->
+      <button class="key fn" data-insert="√(">√x</button>
+      <button class="key small" data-action="clear">AC</button>
+      <button class="key small" data-action="back">⌫</button>
+      <button class="key small" data-insert="%">%</button>
+      <button class="key op" data-insert="÷">÷</button>
+
+      <!-- Row 4 -->
+      <button class="key fn" data-action="square">x²</button>
+      <button class="key" data-insert="7">7</button>
+      <button class="key" data-insert="8">8</button>
+      <button class="key" data-insert="9">9</button>
+      <button class="key op" data-insert="×">×</button>
+
+      <!-- Row 5 -->
+      <button class="key fn" data-action="inverse">1/x</button>
+      <button class="key" data-insert="4">4</button>
+      <button class="key" data-insert="5">5</button>
+      <button class="key" data-insert="6">6</button>
+      <button class="key op" data-insert="−">−</button>
+
+      <!-- Row 6 -->
+      <button class="key fn" data-insert="π">π</button>
+      <button class="key" data-insert="1">1</button>
+      <button class="key" data-insert="2">2</button>
+      <button class="key" data-insert="3">3</button>
+      <button class="key op" data-insert="+">+</button>
+
+      <!-- Row 7 -->
+      <button class="key fn" data-insert="e">e</button>
+      <button class="key" data-insert="0">0</button>
+      <button class="key" data-insert="," id="comma" aria-label="dấu phẩy">,</button>
+      <button class="key equals" data-action="equals" style="grid-column: span 2">=</button>
+    </section>
+  </main>
+
+  <script>
+    // ====== State ======
+    const display = document.getElementById('display');
+    const history = document.getElementById('history');
+    const keys = document.getElementById('keys');
+    const modeBadge = document.getElementById('mode-badge');
+    const toggleAngleBtn = document.getElementById('toggle-angle');
+    const toggle2ndBtn = document.getElementById('toggle-2nd');
+
+    let expr = '';
+    let angleMode = 'deg'; // or 'rad'
+    let secondOn = false;
+
+    // Localized decimal separator support: show comma, compute with dot
+    const commaBtn = document.getElementById('comma');
+    const DECIMAL_COMMA = true; // UI shows "," but we will convert to '.' under the hood
+
+    // ====== Helpers ======
+    const toUI = (s)=> s.replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−');
+    function refresh(){
+      display.textContent = expr ? expr : '0';
+    }
+
+    function insert(txt){
+      // Use UI symbols directly in expr to keep consistency with buttons
+      expr += txt;
+      refresh();
+    }
+
+    function back(){ expr = expr.slice(0,-1); refresh(); }
+    function clearAll(){ expr=''; refresh(); history.textContent=''; }
+
+    function wrapLastToken(pow){
+      // Naive: wrap the last contiguous token (number, ) or function) with **pow
+      if(!expr) return;
+      // find last token boundary
+      const m = expr.match(/(.+?)([\d\.πe)]+)$/);
+      if(m){ expr = m[1] + '(' + m[2] + ')**' + pow; }
+      else { expr = '('+expr+')**'+pow; }
+      refresh();
+    }
+
+    function inverseLast(){
+      if(!expr) return;
+      const m = expr.match(/(.+?)([\d\.πe)]+)$/);
+      if(m){ expr = m[1] + '1/(' + m[2] + ')'; }
+      else { expr = '1/(' + expr + ')'; }
+      refresh();
+    }
+
+    function toggleAngle(){
+      angleMode = angleMode === 'deg' ? 'rad' : 'deg';
+      toggleAngleBtn.textContent = angleMode;
+      modeBadge.textContent = angleMode.toUpperCase();
+      toggleAngleBtn.setAttribute('aria-pressed', angleMode==='deg' ? 'true' : 'false')
+    }
+
+    function toggleSecond(){
+      secondOn = !secondOn;
+      toggle2ndBtn.setAttribute('aria-pressed', secondOn ? 'true' : 'false');
+      // flip labels & data-insert
+      flip('sin','asin');
+      flip('cos','acos');
+      flip('tan','atan');
+      flipText('ln','e^x');
+      flipText('lg','10^x');
+    }
+
+    function flip(base, alt){
+      const btn = [...document.querySelectorAll('.key.fn')].find(b=>b.textContent===base||b.textContent===alt);
+      if(!btn) return;
+      if(btn.textContent===base){ btn.textContent = alt; btn.dataset.insert = alt + '('; }
+      else { btn.textContent = base; btn.dataset.insert = base + '('; }
+    }
+
+    function flipText(base, alt){
+      const btn = [...document.querySelectorAll('.key.fn')].find(b=>b.textContent===base||b.textContent===alt);
+      if(!btn) return;
+      if(btn.textContent===base){ btn.textContent = alt; btn.dataset.insert = (alt==='e^x'?'e^':'10^'); }
+      else { btn.textContent = base; btn.dataset.insert = base + '('; }
+    }
+
+    function safeEval(){
+      if(!expr) return '0';
+      let code = expr;
+      // UI to JS replacements
+      code = code
+        .replace(/×/g,'*')
+        .replace(/÷/g,'/')
+        .replace(/−/g,'-')
+        .replace(/\^/g,'**')
+        .replace(/π/g,'PI');
+
+      // decimal comma -> dot
+      if(DECIMAL_COMMA){ code = code.replace(/,(?=\d)/g,'.'); }
+
+      // percent: 50% => (50/100)
+      code = code.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');
+      // sqrt sign
+      code = code.replace(/√\(/g,'sqrt(');
+      // functions mapping
+      code = code.replace(/\b(sin|cos|tan|asin|acos|atan)\(/g,(m,p)=> p+'f(');
+      code = code.replace(/\bln\(/g,'log(');
+      code = code.replace(/\blg\(/g,'log10(');
+      // e^x and 10^x typed via toggle become e^ and 10^; already handled by ^ mapping
+
+      // Security: allow only a whitelist of chars
+      if(!/^[-+*/().,\d% ePIasincoztglf^]*$/i.test(expr.replace(/[×÷−√π]/g,''))){
+        throw new Error('Ký tự không hợp lệ');
+      }
+
+      // Define helpers respecting angle mode
+      const rad = (x)=> x*Math.PI/180;
+      const der = (x)=> x*180/Math.PI;
+      const sinf=(x)=> Math.sin(angleMode==='deg'?rad(x):x);
+      const cosf=(x)=> Math.cos(angleMode==='deg'?rad(x):x);
+      const tanf=(x)=> Math.tan(angleMode==='deg'?rad(x):x);
+      const asinf=(x)=> angleMode==='deg'? der(Math.asin(x)): Math.asin(x);
+      const acosf=(x)=> angleMode==='deg'? der(Math.acos(x)): Math.acos(x);
+      const atanf=(x)=> angleMode==='deg'? der(Math.atan(x)): Math.atan(x);
+
+      const PI=Math.PI, E=Math.E; const sqrt=Math.sqrt, log=Math.log, log10=Math.log10 || ((x)=>Math.log(x)/Math.LN10);
+
+      try{
+        // eslint-disable-next-line no-new-func
+        const fn = new Function('sinf','cosf','tanf','asinf','acosf','atanf','sqrt','log','log10','PI','E',`return ( ${code} )`);
+        let val = fn(sinf,cosf,tanf,asinf,acosf,atanf,sqrt,log,log10,PI,E);
+        if(!isFinite(val)) throw new Error('Kết quả không hợp lệ');
+        return format(val);
+      }catch(err){
+        throw err;
+      }
+    }
+
+    function format(n){
+      const abs = Math.abs(n);
+      if(abs!==0 && (abs<1e-6 || abs>1e12)) return n.toExponential(9).replace(/\+?0*(?=e)/,'');
+      const s = (Math.round(n*1e12)/1e12).toString();
+      return s;
+    }
+
+    function equals(){
+      try{
+        const res = safeEval();
+        history.textContent = expr + ' =';
+        expr = res;
+        refresh();
+      }catch(e){
+        history.textContent = 'Lỗi: ' + e.message;
+      }
+    }
+
+    // ====== Events ======
+    keys.addEventListener('click', (e)=>{
+      const b = e.target.closest('button'); if(!b) return;
+      if(b.dataset.insert){
+        insert(b.dataset.insert);
+      } else if(b.dataset.action==='clear'){
+        clearAll();
+      } else if(b.dataset.action==='back'){
+        back();
+      } else if(b.dataset.action==='square'){
+        wrapLastToken(2);
+      } else if(b.dataset.action==='inverse'){
+        inverseLast();
+      } else if(b.dataset.action==='equals'){
+        equals();
+      }
+    });
+
+    toggleAngleBtn.addEventListener('click', toggleAngle);
+    toggle2ndBtn.addEventListener('click', toggleSecond);
+
+    // Keyboard support
+    window.addEventListener('keydown', (e)=>{
+      const k = e.key;
+      if(/^[0-9]$/.test(k)) insert(k);
+      else if(k==='.'||k===',') insert(DECIMAL_COMMA? ',': '.');
+      else if(k==='+') insert('+');
+      else if(k==='-') insert('−');
+      else if(k==='*') insert('×');
+      else if(k==='/') insert('÷');
+      else if(k==='('||k===')') insert(k);
+      else if(k==='^') insert('^');
+      else if(k==='Backspace') back();
+      else if(k==='Enter' || k==='=') equals();
+      else if(k==='Escape') clearAll();
+    });
+
+    // Initial
+    refresh();
+  </script>
+</body>
+</html>
